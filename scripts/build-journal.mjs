@@ -52,6 +52,18 @@ function render(record, index) {
 
   const sourceNotes = record.questions.map(question =>
     `<li>${e(question.title)} — ${question.sourceSections.map(section => `${Number(section)}절`).join('·')}</li>`).join('');
+  // 각 기록마다 다른 관점·책 밖 이야기의 참고 절 번호를 동적으로 표기해 회차 간 출처 불일치를 방지합니다.
+  const extraSourceParts = [];
+  if (Array.isArray(record.differentViewsSourceSections) && record.differentViewsSourceSections.length) {
+    extraSourceParts.push(`서로 달랐던 생각은 ${record.differentViewsSourceSections.map(section => `${Number(section)}절`).join('·')}`);
+  }
+  if (Array.isArray(record.sideStoriesSourceSections) && record.sideStoriesSourceSections.length) {
+    extraSourceParts.push(`책 밖의 이야기는 ${record.sideStoriesSourceSections.map(section => `${Number(section)}절`).join('·')}`);
+  }
+  const extraSourceText = extraSourceParts.length ? `<p>그 밖의 ${extraSourceParts.join(', ')}을 참고했습니다.</p>` : '';
+  const viewsLead = record.differentViewsLead
+    ? `<p class="section-explainer">${e(record.differentViewsLead)}</p>`
+    : '';
   const views = record.differentViews.map(view =>
     `<div class="view-card"><span>${e(view.speaker)}</span><p>${e(view.body)}</p></div>`).join('');
   const sideStories = record.sideStories.map(story =>
@@ -69,17 +81,25 @@ function render(record, index) {
     const sketchFile = join(root, record.sketch.path);
     if (!existsSync(sketchFile)) throw new Error(`Sketch image not found: ${record.sketch.path}`);
   }
+  const sketchWidth = Number.isInteger(record.sketch?.width) ? record.sketch.width : 1448;
+  const sketchHeight = Number.isInteger(record.sketch?.height) ? record.sketch.height : 1086;
   const sketchSection = record.sketch ? `<section class="sketch-section" aria-labelledby="sketch-title">
           <span class="section-label">SCENE / THAT DAY</span>
           <h2 id="sketch-title">그날의 스케치</h2>
           <figure class="sketch-figure">
             <div class="sketch-image-wrapper">
-              <img src="../../${e(record.sketch.path)}" alt="${e(record.sketch.alt || '모임 현장 스케치')}" width="1400" height="1050" loading="lazy">
+              <img src="../../${e(record.sketch.path)}" alt="${e(record.sketch.alt || '모임 현장 스케치')}" width="${sketchWidth}" height="${sketchHeight}" loading="lazy">
             </div>
             ${record.sketch.caption ? `<figcaption><span>${e(record.sketch.label || `MOMENT · ${pageDate}`)}</span><p>${e(record.sketch.caption)}</p></figcaption>` : ''}
           </figure>
         </section>` : '';
-  const nextSection = nextBook ? `<section class="next-section" aria-labelledby="next-title"><span class="section-label">06 / THE NEXT BOOK</span><h2 id="next-title">다음 책으로 이어지는 대화</h2><p>${e(record.nextBookTransition)}</p><div class="next-book-row"><div><strong>${e(nextBook.title)}</strong><span>${e(nextBook.author)} · ${e(nextBook.date)} 예정 · 진행 ${e(nextBook.host)}</span></div><a href="../../index.html?book=${nextBook.no}">다음 책 살펴보기 <span aria-hidden="true">↗</span></a></div></section>` : '';
+  // 다음 책이 확정된 경우 도서 정보를 연결하고, 미정이라도 전환 문구가 있으면 준비 안내 섹션을 렌더링해 번호 흐름을 유지합니다.
+  const nextSection = nextBook
+    ? `<section class="next-section" aria-labelledby="next-title"><span class="section-label">06 / THE NEXT BOOK</span><h2 id="next-title">다음 책으로 이어지는 대화</h2><p>${e(record.nextBookTransition)}</p><div class="next-book-row"><div><strong>${e(nextBook.title)}</strong><span>${e(nextBook.author)} · ${e(nextBook.date)}${nextBook.upcoming ? ' 예정' : ''} · 진행 ${e(nextBook.host)}</span></div><a href="../../index.html?book=${nextBook.no}">다음 책 살펴보기 <span aria-hidden="true">↗</span></a></div></section>`
+    : record.nextBookTransition
+      ? `<section class="next-section" aria-labelledby="next-title"><span class="section-label">06 / THE NEXT BOOK</span><h2 id="next-title">다음 장을 고르는 시간</h2><p>${e(record.nextBookTransition)}</p><div class="next-book-row"><div><strong>다음 모임 도서 · 일정 미정</strong><span>새 책과 일정이 정해지면 메인 페이지에서 안내합니다.</span></div><a href="../../index.html#upcoming">다음 모임 안내 보기 <span aria-hidden="true">↗</span></a></div></section>`
+      : '';
+  const pdfSectionNumber = nextSection ? '07' : '06';
   const adjacentLinks = adjacent.length ? `<nav class="journal-adjacent" aria-label="다른 대화 기록">${adjacent.map(other =>
     `<a href="../${e(other.slug)}/index.html">${e(other.meetingNo)}번째 대화 · ${e(other.editorialTitle)} →</a>`).join('')}</nav>` : '';
 
@@ -119,13 +139,13 @@ function render(record, index) {
         <section class="summary-section" aria-labelledby="summary-title"><span class="section-label">01 / THE CONVERSATION</span><h2 id="summary-title">그날의 대화, 세 줄로</h2><ol>${summary}</ol></section>
         ${sketchSection}
         <section class="questions-section" aria-labelledby="questions-title"><span class="section-label">02 / QUESTIONS WE SHARED</span><h2 id="questions-title">함께 나눈 질문</h2><p class="section-explainer">대화의 주제를 읽기 편하도록 질문형으로 정리했습니다.</p>${questions}
-          <details class="source-details"><summary>질문의 기록 출처</summary><ol>${sourceNotes}</ol><p>그 밖의 재독 이야기는 2절, 책 밖의 이야기는 1·2절을 참고했습니다.</p></details>
+          <details class="source-details"><summary>질문의 기록 출처</summary><ol>${sourceNotes}</ol>${extraSourceText}</details>
         </section>
-        <section class="views-section" aria-labelledby="views-title"><span class="section-label">03 / TWO WAYS OF READING</span><h2 id="views-title">서로 달랐던 생각</h2><p class="section-explainer">다시 읽을까, 새로운 책을 만날까?</p><div class="view-grid">${views}</div><p>${e(record.differentViewsClosing)}</p></section>
+        <section class="views-section" aria-labelledby="views-title"><span class="section-label">03 / TWO WAYS OF READING</span><h2 id="views-title">서로 달랐던 생각</h2>${viewsLead}<div class="view-grid">${views}</div><p>${e(record.differentViewsClosing)}</p></section>
         <section class="side-section" aria-labelledby="side-title"><span class="section-label">04 / BEYOND THE BOOK</span><h2 id="side-title">책 밖으로 이어진 이야기</h2><div class="side-grid">${sideStories}</div></section>
         <section class="remaining-section" aria-labelledby="remaining-title"><span class="section-label">05 / QUESTIONS TO CARRY</span><h2 id="remaining-title">모임 뒤에 남은 질문</h2><p class="section-explainer">그날의 대화에서 이어 생각해 볼 질문입니다.</p><ul>${remaining}</ul></section>
         ${nextSection}
-        <section class="pdf-section" aria-labelledby="pdf-title"><span class="section-label">07 / THE ORIGINAL RECORD</span><h2 id="pdf-title">전체 기록</h2><p>대화의 자세한 흐름은 원본 모임후기에서 확인할 수 있습니다.</p>${pdfSection}<p class="editorial-note">${e(record.editorialNote)}</p></section>
+        <section class="pdf-section" aria-labelledby="pdf-title"><span class="section-label">${pdfSectionNumber} / THE ORIGINAL RECORD</span><h2 id="pdf-title">전체 기록</h2><p>대화의 자세한 흐름은 원본 모임후기에서 확인할 수 있습니다.</p>${pdfSection}<p class="editorial-note">${e(record.editorialNote)}</p></section>
         ${adjacentLinks}
       </div>
     </article>
