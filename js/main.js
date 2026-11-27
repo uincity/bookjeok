@@ -65,13 +65,30 @@ function updateSchedule() {
 
   if (nextBook) {
     const number = String(nextBook.no).padStart(2, '0');
+    const featureTheme = upcomingFeature.querySelector('#feature-theme');
+    const featureMetaList = upcomingFeature.querySelector('#feature-meta-list');
     document.querySelector('#upcoming-title').innerHTML = '다음 장을 펼칠 시간<span class="heading-mark" aria-hidden="true">✳</span>';
     document.querySelector('#upcoming-intro').textContent = '이번에는 어떤 이야기가 기다리고 있을까요?';
-    upcomingFeature.querySelector('.feature-kicker').innerHTML = `<span class="live-dot"></span> NEXT READ · ${nextBook.no}번째 모임`;
-    upcomingFeature.querySelector('.feature-date').innerHTML = `${nextBook.date} <span>${weekday(nextBook)}</span>`;
+    upcomingFeature.querySelector('.feature-kicker').innerHTML = `<span class="live-dot"></span> NEXT READ · ${nextBook.no}번째 모임${nextBook.theme ? ' · SPECIAL GATHERING' : ''}`;
+    upcomingFeature.querySelector('.feature-date').innerHTML = `${escapeHTML(nextBook.date)} <span>${weekday(nextBook)}${nextBook.time ? ` · ${escapeHTML(nextBook.time)}` : ''}</span>`;
     upcomingFeature.querySelector('h3').textContent = nextBook.title;
     upcomingFeature.querySelector('.feature-author').innerHTML = `${escapeHTML(nextBook.author)} <span>지음</span>`;
-    upcomingFeature.querySelector('.feature-meta strong').textContent = nextBook.host;
+    if (featureTheme) {
+      featureTheme.hidden = !nextBook.theme;
+      featureTheme.textContent = nextBook.theme || '';
+    }
+    // 진행자·모임 장소·네이버지도 바로가기를 데이터 유무에 맞춰 유연하게 렌더링합니다.
+    const metaRows = [];
+    if (nextBook.host && nextBook.host !== '미정') {
+      metaRows.push(`<div class="feature-meta"><span>이번 모임의 진행자</span><strong>${escapeHTML(nextBook.host)}</strong></div>`);
+    }
+    if (nextBook.place) {
+      const mapAnchor = nextBook.mapUrl
+        ? `<a class="feature-map-link" href="${escapeHTML(nextBook.mapUrl)}" target="_blank" rel="noopener noreferrer">네이버지도 바로가기 <span aria-hidden="true">↗</span></a>`
+        : '';
+      metaRows.push(`<div class="feature-meta"><span>모임 장소</span><strong>${escapeHTML(nextBook.place)}</strong>${mapAnchor}</div>`);
+    }
+    if (featureMetaList) featureMetaList.innerHTML = metaRows.join('');
     upcomingFeature.querySelector('.feature-button').dataset.book = nextBook.no;
     upcomingFeature.querySelector('img').src = nextBook.cover;
     upcomingFeature.querySelector('img').alt = `『${nextBook.title}』 책 표지`;
@@ -133,9 +150,9 @@ function renderJournal() {
     <div class="journal-feature-art"><img src="${escapeHTML(book.cover)}" alt="${escapeHTML(book.title)} 책 표지" width="500" height="741" loading="lazy">
       <p>${escapeHTML(latest.keyQuestion)}</p><span>BOOKJEOK BOOKJEOK · READING JOURNAL</span>
     </div>
-  </article>${published.length > 1 ? `<div class="journal-more">${published.slice(1, 3).map(discussion => {
+  </article>${published.length > 1 ? `<div class="journal-more">${published.slice(1).map(discussion => {
     const linkedBook = books.find(item => item.no === discussion.meetingNo);
-    return `<article><span>${escapeHTML(discussion.meetingDate)} · ${escapeHTML(linkedBook.title)}</span><h3>${escapeHTML(discussion.editorialTitle)}</h3><a href="${discussionHref(discussion)}">대화 기록 읽기 →</a></article>`;
+    return `<article><span>VOL. ${String(discussion.meetingNo).padStart(2, '0')} · ${escapeHTML(discussion.meetingDate)} · ${escapeHTML(linkedBook.title)}</span><h3>${escapeHTML(discussion.editorialTitle)}</h3><a href="${discussionHref(discussion)}">대화 기록 읽기 →</a></article>`;
   }).join('')}</div>` : ''}`;
 }
 
@@ -167,7 +184,7 @@ function cardMarkup(book) {
     <button class="book-title" type="button" data-book="${book.no}">${escapeHTML(book.title)}</button>
     <p class="book-author">${escapeHTML(book.author)} 지음</p>
     ${discussion ? `<p class="book-discussion-question">${escapeHTML(discussion.keyQuestion)}</p><a class="book-discussion-link" href="${discussionHref(discussion)}">대화 기록 읽기 <span aria-hidden="true">→</span></a>` : ''}
-    <div class="book-card-footer"><span>이야기를 이끈 사람</span><strong>${escapeHTML(book.host)}</strong></div>
+    <div class="book-card-footer"><span>${book.host && book.host !== '미정' ? '이야기를 이끈 사람' : '함께한 자리'}</span><strong>${escapeHTML(book.host && book.host !== '미정' ? book.host : (book.theme || '함께'))}</strong></div>
   </article>`;
 }
 
@@ -176,7 +193,7 @@ function renderBooks() {
   const matching = completedBooks().filter(book =>
     (selectedYear === 'all' || book.date.startsWith(selectedYear))
     && (!discussionOnly.checked || discussionByBook.has(book.no))
-    && (!term || [book.title, book.author, book.host].some(value => value.toLocaleLowerCase().includes(term))
+    && (!term || [book.title, book.author, book.host, book.place || '', book.theme || ''].some(value => value.toLocaleLowerCase().includes(term))
       || discussionSearchText(discussionByBook.get(book.no)).includes(term)));
   matching.sort((a, b) => newestFirst ? b.no - a.no : a.no - b.no);
   grid.innerHTML = matching.map(cardMarkup).join('');
@@ -195,7 +212,7 @@ function openBook(no) {
     <div class="dialog-image"><img src="${escapeHTML(book.cover)}" alt="${escapeHTML(book.title)} 책 표지" width="500" height="740"></div>
     <div class="dialog-info"><span class="dialog-kicker">BOOKJEOK BOOKJEOK · VOL. ${number}${isUpcoming ? ' · NEXT READ' : ''}</span>
       <h2 id="dialog-title">${escapeHTML(book.title)}</h2><p class="dialog-author">${escapeHTML(book.author)} 지음</p>
-      <dl><div><dt>모임 날짜</dt><dd>${book.date}${isUpcoming ? ' (예정)' : ''}</dd></div><div><dt>발제자 · 진행자</dt><dd>${escapeHTML(book.host)}</dd></div><div><dt>모임 순번</dt><dd>${number}번째 책</dd></div></dl>
+      <dl><div><dt>모임 날짜</dt><dd>${escapeHTML(book.date)}${book.time ? ` ${escapeHTML(book.time)}` : ''}${isUpcoming ? ' (예정)' : ''}</dd></div>${book.place ? `<div><dt>모임 장소</dt><dd>${escapeHTML(book.place)}${book.mapUrl ? `<br><a class="dialog-map-link" href="${escapeHTML(book.mapUrl)}" target="_blank" rel="noopener noreferrer">네이버지도 바로가기 <span aria-hidden="true">↗</span></a>` : ''}</dd></div>` : ''}${book.theme ? `<div><dt>모임 방식</dt><dd>${escapeHTML(book.theme)}</dd></div>` : ''}${book.host && book.host !== '미정' ? `<div><dt>발제자 · 진행자</dt><dd>${escapeHTML(book.host)}</dd></div>` : ''}<div><dt>모임 순번</dt><dd>${number}번째 책</dd></div></dl>
       ${book.note ? `<p class="dialog-note">${escapeHTML(book.note)}</p>` : ''}
       ${discussion ? `<div class="dialog-discussion"><span>그날의 대화</span><p>${escapeHTML(discussion.intro)}</p><a class="dialog-discussion-primary" href="${discussionHref(discussion)}">그날의 대화 읽기 →</a>${pdfHref ? `<a class="dialog-discussion-pdf" href="${pdfHref}" target="_blank" rel="noopener noreferrer" aria-label="전체 기록 PDF 새 탭에서 열기">전체 기록 PDF ↗ <span>새 탭</span></a>` : ''}</div>` : ''}
       <a class="dialog-source" href="${escapeHTML(book.source)}" target="_blank" rel="noopener noreferrer">책 정보 보러 가기 <span aria-hidden="true">↗</span></a>

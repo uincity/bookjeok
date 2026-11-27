@@ -53,6 +53,7 @@
 .next-book-row strong{font:700 27px 'Gowun Batang',serif;letter-spacing:-.05em}
 .next-book-row div span{font-size:13px;color:#dce5dc}
 .next-book-row a{display:inline-flex;align-items:center;gap:16px;min-height:44px;padding:10px 0;border-bottom:1px solid #e8b29a;font-size:13px;font-weight:700;white-space:nowrap}
+.next-book-actions{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
 .pdf-section{padding-bottom:20px!important}
 .journal-pdf-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:29px}
 .journal-pdf-actions a{min-height:48px;display:inline-flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 18px;border:1px solid var(--forest);font-size:13px;font-weight:700}

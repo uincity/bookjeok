@@ -50,15 +50,20 @@ function render(record, index) {
     </section>`;
   }).join('\n');
 
+  // 번호형 절(1절·2절)과 제목형 섹션(문학 심층 분석 등)을 모두 안전하게 표기합니다.
+  const formatSourceSection = section => {
+    const numeric = Number(section);
+    return Number.isFinite(numeric) ? `${numeric}절` : e(section);
+  };
   const sourceNotes = record.questions.map(question =>
-    `<li>${e(question.title)} — ${question.sourceSections.map(section => `${Number(section)}절`).join('·')}</li>`).join('');
+    `<li>${e(question.title)} — ${question.sourceSections.map(formatSourceSection).join('·')}</li>`).join('');
   // 각 기록마다 다른 관점·책 밖 이야기의 참고 절 번호를 동적으로 표기해 회차 간 출처 불일치를 방지합니다.
   const extraSourceParts = [];
   if (Array.isArray(record.differentViewsSourceSections) && record.differentViewsSourceSections.length) {
-    extraSourceParts.push(`서로 달랐던 생각은 ${record.differentViewsSourceSections.map(section => `${Number(section)}절`).join('·')}`);
+    extraSourceParts.push(`서로 달랐던 생각은 ${record.differentViewsSourceSections.map(formatSourceSection).join('·')}`);
   }
   if (Array.isArray(record.sideStoriesSourceSections) && record.sideStoriesSourceSections.length) {
-    extraSourceParts.push(`책 밖의 이야기는 ${record.sideStoriesSourceSections.map(section => `${Number(section)}절`).join('·')}`);
+    extraSourceParts.push(`책 밖의 이야기는 ${record.sideStoriesSourceSections.map(formatSourceSection).join('·')}`);
   }
   const extraSourceText = extraSourceParts.length ? `<p>그 밖의 ${extraSourceParts.join(', ')}을 참고했습니다.</p>` : '';
   const viewsLead = record.differentViewsLead
@@ -93,9 +98,16 @@ function render(record, index) {
             ${record.sketch.caption ? `<figcaption><span>${e(record.sketch.label || `MOMENT · ${pageDate}`)}</span><p>${e(record.sketch.caption)}</p></figcaption>` : ''}
           </figure>
         </section>` : '';
-  // 다음 책이 확정된 경우 도서 정보를 연결하고, 미정이라도 전환 문구가 있으면 준비 안내 섹션을 렌더링해 번호 흐름을 유지합니다.
+  // 다음 책이 확정된 경우 도서·일시·장소·네이버지도 바로가기를 연결하고, 미정이면 준비 안내를 표시합니다.
+  const nextMetaParts = nextBook ? [
+    e(nextBook.author),
+    `${e(nextBook.date)}${nextBook.time ? ` ${e(nextBook.time)}` : ''}${nextBook.upcoming ? ' 예정' : ''}`,
+    nextBook.place ? e(nextBook.place) : '',
+    nextBook.host && nextBook.host !== '미정' ? `진행 ${e(nextBook.host)}` : ''
+  ].filter(Boolean).join(' · ') : '';
+  const nextActions = nextBook ? `<div class="next-book-actions">${nextBook.mapUrl ? `<a href="${e(nextBook.mapUrl)}" target="_blank" rel="noopener noreferrer">네이버지도 바로가기 <span aria-hidden="true">↗</span></a>` : ''}<a href="../../index.html?book=${nextBook.no}">다음 책 살펴보기 <span aria-hidden="true">↗</span></a></div>` : '';
   const nextSection = nextBook
-    ? `<section class="next-section" aria-labelledby="next-title"><span class="section-label">06 / THE NEXT BOOK</span><h2 id="next-title">다음 책으로 이어지는 대화</h2><p>${e(record.nextBookTransition)}</p><div class="next-book-row"><div><strong>${e(nextBook.title)}</strong><span>${e(nextBook.author)} · ${e(nextBook.date)}${nextBook.upcoming ? ' 예정' : ''} · 진행 ${e(nextBook.host)}</span></div><a href="../../index.html?book=${nextBook.no}">다음 책 살펴보기 <span aria-hidden="true">↗</span></a></div></section>`
+    ? `<section class="next-section" aria-labelledby="next-title"><span class="section-label">06 / THE NEXT BOOK</span><h2 id="next-title">다음 책으로 이어지는 대화</h2><p>${e(record.nextBookTransition)}</p><div class="next-book-row"><div><strong>${e(nextBook.title)}</strong><span>${nextMetaParts}</span></div>${nextActions}</div></section>`
     : record.nextBookTransition
       ? `<section class="next-section" aria-labelledby="next-title"><span class="section-label">06 / THE NEXT BOOK</span><h2 id="next-title">다음 장을 고르는 시간</h2><p>${e(record.nextBookTransition)}</p><div class="next-book-row"><div><strong>다음 모임 도서 · 일정 미정</strong><span>새 책과 일정이 정해지면 메인 페이지에서 안내합니다.</span></div><a href="../../index.html#upcoming">다음 모임 안내 보기 <span aria-hidden="true">↗</span></a></div></section>`
       : '';
@@ -131,7 +143,7 @@ function render(record, index) {
         <nav class="breadcrumbs" aria-label="현재 위치"><a href="../../index.html">북적북적</a><span aria-hidden="true">/</span><a href="../../index.html#journal">대화 기록</a><span aria-hidden="true">/</span><span>${record.meetingNo}번째 모임</span></nav>
         <div class="journal-hero-grid"><div class="journal-hero-copy"><span class="section-label">VOL. ${String(record.meetingNo).padStart(2, '0')} / READING CONVERSATION</span>
           <h1>${e(record.editorialTitle)}</h1><p class="journal-lead">${e(record.intro)}</p>
-          <div class="journal-hero-meta"><span><time datetime="${e(record.meetingDate)}">${e(pageDate)}</time></span><span>${record.durationMinutes}분의 대화</span><span>진행 ${e(book.host)}</span></div>
+          <div class="journal-hero-meta"><span><time datetime="${e(record.meetingDate)}">${e(pageDate)}</time></span>${record.durationMinutes > 0 ? `<span>${record.durationMinutes}분의 대화</span>` : ''}<span>진행 ${e(book.host)}</span></div>
           <div class="journal-tags" aria-label="대화 주제">${tags}</div>
         </div><div class="journal-hero-cover"><img src="../../${e(book.cover)}" alt="${e(book.title)} 책 표지" width="500" height="741"><span>THE BOOK WE SHARED · NO. ${String(book.no).padStart(2, '0')}</span></div></div>
       </header>
