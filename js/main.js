@@ -215,7 +215,7 @@ function openBook(no) {
       <dl><div><dt>모임 날짜</dt><dd>${escapeHTML(book.date)}${book.time ? ` ${escapeHTML(book.time)}` : ''}${isUpcoming ? ' (예정)' : ''}</dd></div>${book.place ? `<div><dt>모임 장소</dt><dd>${escapeHTML(book.place)}${book.mapUrl ? `<br><a class="dialog-map-link" href="${escapeHTML(book.mapUrl)}" target="_blank" rel="noopener noreferrer">네이버지도 바로가기 <span aria-hidden="true">↗</span></a>` : ''}</dd></div>` : ''}${book.theme ? `<div><dt>모임 방식</dt><dd>${escapeHTML(book.theme)}</dd></div>` : ''}${book.host && book.host !== '미정' ? `<div><dt>발제자 · 진행자</dt><dd>${escapeHTML(book.host)}</dd></div>` : ''}<div><dt>모임 순번</dt><dd>${number}번째 책</dd></div></dl>
       ${book.note ? `<p class="dialog-note">${escapeHTML(book.note)}</p>` : ''}
       ${discussion ? `<div class="dialog-discussion"><span>그날의 대화</span><p>${escapeHTML(discussion.intro)}</p><a class="dialog-discussion-primary" href="${discussionHref(discussion)}">그날의 대화 읽기 →</a>${pdfHref ? `<a class="dialog-discussion-pdf" href="${pdfHref}" target="_blank" rel="noopener noreferrer" aria-label="전체 기록 PDF 새 탭에서 열기">전체 기록 PDF ↗ <span>새 탭</span></a>` : ''}</div>` : ''}
-      <a class="dialog-source" href="${escapeHTML(book.source)}" target="_blank" rel="noopener noreferrer">책 정보 보러 가기 <span aria-hidden="true">↗</span></a>
+      <div class="dialog-actions"><a class="dialog-source" href="${escapeHTML(book.source)}" target="_blank" rel="noopener noreferrer">책 정보 보러 가기 <span aria-hidden="true">↗</span></a>${book.discussionUrl ? `<a class="dialog-discussion-site" href="${escapeHTML(book.discussionUrl)}" target="_blank" rel="noopener noreferrer">독서토론 바로가기 <span aria-hidden="true">↗</span></a>` : ''}</div>
     </div></div>`;
   dialog.showModal();
 }

@@ -30,6 +30,7 @@ const books = [
     theme: '와인과 함께하는 연말 저녁 모임',
     cover: 'images/book-18.jpg',
     source: 'https://product.kyobobook.co.kr/detail/S000000618740',
+    discussionUrl: 'https://klara-reading-club.firmrhubarb4.chatgpt.site/',
     upcoming: true
   }
 ];
