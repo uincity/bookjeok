@@ -55,8 +55,9 @@ function render(record, index) {
     const numeric = Number(section);
     return Number.isFinite(numeric) ? `${numeric}절` : e(section);
   };
-  const sourceNotes = record.questions.map(question =>
-    `<li>${e(question.title)} — ${question.sourceSections.map(formatSourceSection).join('·')}</li>`).join('');
+  const hasSources = record.questions.some(q => Array.isArray(q.sourceSections) && q.sourceSections.length);
+  const sourceNotes = hasSources ? record.questions.map(question =>
+    `<li>${e(question.title)} — ${(question.sourceSections || []).map(formatSourceSection).join('·')}</li>`).join('') : '';
   // 각 기록마다 다른 관점·책 밖 이야기의 참고 절 번호를 동적으로 표기해 회차 간 출처 불일치를 방지합니다.
   const extraSourceParts = [];
   if (Array.isArray(record.differentViewsSourceSections) && record.differentViewsSourceSections.length) {
@@ -66,6 +67,9 @@ function render(record, index) {
     extraSourceParts.push(`책 밖의 이야기는 ${record.sideStoriesSourceSections.map(formatSourceSection).join('·')}`);
   }
   const extraSourceText = extraSourceParts.length ? `<p>그 밖의 ${extraSourceParts.join(', ')}을 참고했습니다.</p>` : '';
+  const sourceDetailsMarkup = hasSources
+    ? `<details class="source-details"><summary>질문의 기록 출처</summary><ol>${sourceNotes}</ol>${extraSourceText}</details>`
+    : '';
   const viewsLead = record.differentViewsLead
     ? `<p class="section-explainer">${e(record.differentViewsLead)}</p>`
     : '';
@@ -81,23 +85,62 @@ function render(record, index) {
     <a href="../../${e(pdf.path)}" target="_blank" rel="noopener noreferrer">전체 모임후기 PDF 열기 <span>새 탭 ↗</span></a>
     <a href="../../${e(pdf.path)}" download="${e(pdf.path.split('/').at(-1))}">PDF 다운로드 <span aria-hidden="true">↓</span></a>
   </div><p class="pdf-meta">원본 ${pdf.pageCount}쪽 · ${Math.round(pdf.sizeBytes / 1024)}KB</p>`
-    : '<p class="pdf-unavailable">원본 PDF는 아직 공개되지 않았습니다.</p>';
-  if (record.sketch) {
-    const sketchFile = join(root, record.sketch.path);
-    if (!existsSync(sketchFile)) throw new Error(`Sketch image not found: ${record.sketch.path}`);
+    : book.discussionUrl
+      ? `<div class="journal-pdf-actions"><a href="${e(book.discussionUrl)}" target="_blank" rel="noopener noreferrer">그날의 독서토론 페이지 열기 <span>새 탭 ↗</span></a></div><p class="pdf-meta">송년 모임은 별도 PDF 대신 참석자 소감과 와인 기록으로 남겼습니다.</p>`
+      : '<p class="pdf-unavailable">원본 PDF는 아직 공개되지 않았습니다.</p>';
+  // 단일 스케치(sketch)와 복수 스케치 갤러리(sketches)를 모두 지원합니다.
+  const sketchItems = Array.isArray(record.sketches) && record.sketches.length
+    ? record.sketches
+    : (record.sketch ? [record.sketch] : []);
+  for (const item of sketchItems) {
+    const sketchFile = join(root, item.path);
+    if (!existsSync(sketchFile)) throw new Error(`Sketch image not found: ${item.path}`);
   }
-  const sketchWidth = Number.isInteger(record.sketch?.width) ? record.sketch.width : 1448;
-  const sketchHeight = Number.isInteger(record.sketch?.height) ? record.sketch.height : 1086;
-  const sketchSection = record.sketch ? `<section class="sketch-section" aria-labelledby="sketch-title">
+  const renderSketchFigure = item => {
+    const w = Number.isInteger(item.width) ? item.width : 1448;
+    const h = Number.isInteger(item.height) ? item.height : 1086;
+    return `<figure class="sketch-figure">
+            <div class="sketch-image-wrapper">
+              <img src="../../${e(item.path)}" alt="${e(item.alt || '모임 현장 스케치')}" width="${w}" height="${h}" loading="lazy">
+            </div>
+            ${item.caption ? `<figcaption><span>${e(item.label || `MOMENT · ${pageDate}`)}</span><p>${e(item.caption)}</p></figcaption>` : ''}
+          </figure>`;
+  };
+  const sketchSection = sketchItems.length ? `<section class="sketch-section" aria-labelledby="sketch-title">
           <span class="section-label">SCENE / THAT DAY</span>
           <h2 id="sketch-title">그날의 스케치</h2>
-          <figure class="sketch-figure">
-            <div class="sketch-image-wrapper">
-              <img src="../../${e(record.sketch.path)}" alt="${e(record.sketch.alt || '모임 현장 스케치')}" width="${sketchWidth}" height="${sketchHeight}" loading="lazy">
-            </div>
-            ${record.sketch.caption ? `<figcaption><span>${e(record.sketch.label || `MOMENT · ${pageDate}`)}</span><p>${e(record.sketch.caption)}</p></figcaption>` : ''}
-          </figure>
+          ${sketchItems.length > 1 ? `<div class="sketch-gallery">${sketchItems.map(renderSketchFigure).join('')}</div>` : renderSketchFigure(sketchItems[0])}
         </section>` : '';
+  // 와인 페어링 기록이 있는 송년·특별 모임을 위한 전용 섹션을 렌더링합니다.
+  let wineSection = '';
+  if (record.wines) {
+    const wineImgFile = join(root, record.wines.image.path);
+    if (!existsSync(wineImgFile)) throw new Error(`Wine image not found: ${record.wines.image.path}`);
+    const w = Number.isInteger(record.wines.image.width) ? record.wines.image.width : 1448;
+    const h = Number.isInteger(record.wines.image.height) ? record.wines.image.height : 1086;
+    const wineCards = record.wines.items.map((wine, idx) => `<article class="wine-card">
+      <span class="wine-card-kicker">WINE ${String(idx + 1).padStart(2, '0')} · ${e(wine.region)}</span>
+      <h3>${e(wine.nameKo)}</h3>
+      <p class="wine-card-en">${e(wine.nameEn)}</p>
+      <dl class="wine-specs">
+        <div><dt>생산자</dt><dd>${e(wine.producer)}</dd></div>
+        <div><dt>품종</dt><dd>${e(wine.grapes)}</dd></div>
+      </dl>
+      <div class="wine-block"><strong>와인에 담긴 이야기</strong><p>${e(wine.story)}</p></div>
+      <div class="wine-block"><strong>테이스팅 노트</strong><p>${e(wine.tasting)}</p></div>
+      <div class="wine-block"><strong>어울리는 음식</strong><p>${e(wine.pairing)}</p></div>
+    </article>`).join('');
+    wineSection = `<section class="wine-section" aria-labelledby="wine-title">
+          <span class="section-label">WINE &amp; TABLE / YEAR-END PAIRING</span>
+          <h2 id="wine-title">그날 함께한 와인</h2>
+          <p class="section-explainer">${e(record.wines.intro)}</p>
+          <figure class="wine-hero-figure">
+            <img src="../../${e(record.wines.image.path)}" alt="${e(record.wines.image.alt)}" width="${w}" height="${h}" loading="lazy">
+            ${record.wines.image.caption ? `<figcaption><span>${e(record.wines.image.label || `PAIRING · ${pageDate}`)}</span><p>${e(record.wines.image.caption)}</p></figcaption>` : ''}
+          </figure>
+          <div class="wine-grid">${wineCards}</div>
+        </section>`;
+  }
   // 다음 책이 확정된 경우 도서·일시·장소·네이버지도 바로가기를 연결하고, 미정이면 준비 안내를 표시합니다.
   const nextMetaParts = nextBook ? [
     e(nextBook.author),
@@ -151,10 +194,11 @@ function render(record, index) {
         <section class="summary-section" aria-labelledby="summary-title"><span class="section-label">01 / THE CONVERSATION</span><h2 id="summary-title">그날의 대화, 세 줄로</h2><ol>${summary}</ol></section>
         ${sketchSection}
         <section class="questions-section" aria-labelledby="questions-title"><span class="section-label">02 / QUESTIONS WE SHARED</span><h2 id="questions-title">함께 나눈 질문</h2><p class="section-explainer">대화의 주제를 읽기 편하도록 질문형으로 정리했습니다.</p>${questions}
-          <details class="source-details"><summary>질문의 기록 출처</summary><ol>${sourceNotes}</ol>${extraSourceText}</details>
+          ${sourceDetailsMarkup}
         </section>
         <section class="views-section" aria-labelledby="views-title"><span class="section-label">03 / TWO WAYS OF READING</span><h2 id="views-title">서로 달랐던 생각</h2>${viewsLead}<div class="view-grid">${views}</div><p>${e(record.differentViewsClosing)}</p></section>
         <section class="side-section" aria-labelledby="side-title"><span class="section-label">04 / BEYOND THE BOOK</span><h2 id="side-title">책 밖으로 이어진 이야기</h2><div class="side-grid">${sideStories}</div></section>
+        ${wineSection}
         <section class="remaining-section" aria-labelledby="remaining-title"><span class="section-label">05 / QUESTIONS TO CARRY</span><h2 id="remaining-title">모임 뒤에 남은 질문</h2><p class="section-explainer">그날의 대화에서 이어 생각해 볼 질문입니다.</p><ul>${remaining}</ul></section>
         ${nextSection}
         <section class="pdf-section" aria-labelledby="pdf-title"><span class="section-label">${pdfSectionNumber} / THE ORIGINAL RECORD</span><h2 id="pdf-title">전체 기록</h2><p>대화의 자세한 흐름은 원본 모임후기에서 확인할 수 있습니다.</p>${pdfSection}<p class="editorial-note">${e(record.editorialNote)}</p></section>

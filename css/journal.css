@@ -70,6 +70,26 @@
 .sketch-figure figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;padding:4px 6px 2px}
 .sketch-figure figcaption span{font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--accent-ink)}
 .sketch-figure figcaption p{font-size:14px;color:var(--readable);margin:0;line-height:1.6}
+.sketch-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+.sketch-gallery .sketch-figure{margin:0}
+.wine-section{border-top:1px solid var(--line);padding:54px 0 70px}
+.wine-hero-figure{margin:28px 0 32px;background:#eae6dc;padding:16px;border:1px solid #d5d1c5;border-radius:2px;box-shadow:0 8px 24px rgba(39,60,50,.07)}
+.wine-hero-figure img{width:100%;height:auto;display:block;border-radius:2px}
+.wine-hero-figure figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;padding:4px 6px 2px}
+.wine-hero-figure figcaption span{font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--accent-ink)}
+.wine-hero-figure figcaption p{font-size:14px;color:var(--readable);margin:0;line-height:1.6}
+.wine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.wine-card{background:#e9e4d9;padding:28px 26px 30px;border-top:2px solid var(--forest)}
+.wine-card-kicker{display:block;font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--accent-ink)}
+.wine-card h3{font:700 22px/1.4 'Gowun Batang',serif;letter-spacing:-.04em;margin:10px 0 4px;word-break:keep-all}
+.wine-card-en{font:500 12px 'DM Sans',sans-serif;color:var(--readable);margin:0 0 18px!important}
+.wine-specs{border-top:1px solid #cdc9bc;border-bottom:1px solid #cdc9bc;padding:12px 0;margin:0 0 18px;display:flex;flex-direction:column;gap:8px}
+.wine-specs div{display:flex;justify-content:space-between;gap:14px;font-size:13px;line-height:1.5}
+.wine-specs dt{color:var(--readable);white-space:nowrap}
+.wine-specs dd{margin:0;text-align:right;font-weight:600;color:var(--ink)}
+.wine-block{margin-top:14px}
+.wine-block strong{display:block;font-size:12px;font-weight:700;color:var(--forest);margin-bottom:5px}
+.wine-block p{font-size:14px!important;line-height:1.8!important;color:#344338}
 .journal-adjacent{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:25px}
 .journal-adjacent a{font-size:13px;text-decoration:underline;text-underline-offset:4px}
 .journal-footer{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;padding:35px max(8.1vw,32px)}
@@ -102,8 +122,12 @@
   .journal-body h2{font-size:30px}
   .journal-body p,.journal-body li{font-size:16px}
   .summary-section li{grid-template-columns:37px 1fr;gap:10px}
-  .view-grid,.side-grid{grid-template-columns:1fr}
+  .view-grid,.side-grid,.sketch-gallery,.wine-grid{grid-template-columns:1fr}
   .side-grid{gap:25px}
+  .wine-hero-figure{padding:10px;margin:20px 0 24px}
+  .wine-card{padding:22px 20px 24px}
+  .wine-specs div{flex-direction:column;gap:2px}
+  .wine-specs dd{text-align:left}
   .remaining-section,.next-section{padding:36px 22px 43px!important;margin:0 0 55px}
   .next-book-row{align-items:start;flex-direction:column}
   .sketch-figure{padding:10px;margin-top:20px}
